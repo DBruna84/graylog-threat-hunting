@@ -2,7 +2,9 @@
 
 A practical guide to hunting in WordPress logs with Graylog, written while learning it hands-on.
 
-> **All data in this guide is fictional.** IP addresses come from the ranges reserved for documentation (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`). Site and account names are invented. No real organization's logs, users or findings appear here.
+> **All data in this guide is fictional.** IP addresses come from the ranges reserved for documentation (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`). Site and account names are invented. No real organization's logs, users or findings appear in the text.
+>
+> The screenshots come from a real lab environment, published with permission. IPs, domains, usernames, user agents and site-specific paths are covered with solid black boxes.
 
 ---
 
@@ -42,6 +44,9 @@ Graylog checks **one message at a time**, and each message has only one `source`
 
 - **Different fields:** usually `AND`
 - **Same field, several values:** usually `OR`
+
+![OR query across both sites returning 20,647 results](images/01-or-query-both-sites.png)
+*Using `OR` for the two sites returns results from both. The same query with `AND` returned 0.*
 
 ### Exclude your own test traffic
 
@@ -106,6 +111,9 @@ Top `client_ip` showed `203.0.113.45` requesting:
 | 301 | 3 | Redirected, such as `/SHOP` to `/SHOP/` |
 | 200 | 3 | `/shop/` in three capitalizations: one public page |
 
+![Top values for status_code and request_path for the scanner IP](images/02-scanner-status-codes.png)
+*Top values for the scanner's IP after removing the 404 filter: case variations of the same guessed folders.*
+
 > **Verdict:** Automated scanner looking for old or backup folders; it reached only a public page.
 > **Evidence:** Repeated case variations, an outdated user agent, and the only 200s were the shop page.
 > **Confidence:** High that it's a scanner; medium that it found nothing else.
@@ -156,6 +164,12 @@ wp_event_type:user_logged_in AND wp_user:admin_user2
 | Largest, around 14:50 | 14:59 |
 
 Neither chart explains itself, but together they suggest a session that kept expiring while the dashboard kept refreshing.
+
+![403 refusals for one IP over an afternoon](images/03-admin-403-timeline.png)
+*403 bursts for the account's IP during one afternoon.*
+
+![Login events for the same account](images/04-admin-logins.png)
+*Login events for the same account. Each burst of 403s is followed by a new login.*
 
 **Still open:** three logins within 53 seconds. That could be login trouble, several browsers, or more than one person.
 
