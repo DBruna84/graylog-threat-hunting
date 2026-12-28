@@ -11,7 +11,7 @@ Companion to *Reading a Log Entry as a Story*. That guide taught you to **skim 4
 (fields alphabetical, exactly as the message panel displays them)
 ```
 authenticated       false
-client_ip           [ REDACTED ]
+client_ip           203.0.113.45
 client_ip_source    CF_CONNECTING_IP
 duration_ms         1731.98
 is_admin_request    false
@@ -19,10 +19,10 @@ is_rest_request     true
 level               6
 log_type            http_request
 message             GET /wp-json/wp/v2/users -> 200
-remote_addr         [ REDACTED ]
+remote_addr         203.0.113.45
 request_method      GET
 request_path        /wp-json/wp/v2/users
-source              [ site ]
+source              site-a.example
 source_system       wordpress_http_logger
 status_code         200
 timestamp           2026-12-28 15:37:06.017
@@ -53,15 +53,15 @@ wp_user_id          0
 
 **Step 1 - Confirm what actually came back.** Graylog logs the request, not the response *body*, so the log alone can't tell you what leaked. This endpoint is a **public URL - no login or server access needed** (that's the whole problem). Open it:
 ```
-https://[site]/wp-json/wp/v2/users
+https://site-a.example/wp-json/wp/v2/users
 ```
-or `curl -s "https://[site]/wp-json/wp/v2/users" | head -c 800`
+or `curl -s "https://site-a.example/wp-json/wp/v2/users" | head -c 800`
 - JSON array with `"name"` / `"slug"` fields -> **confirmed username disclosure.** Record which accounts (especially `id:1`, the default admin).
 - `[]`, `401`, or `rest_cannot_access` -> locked down; the 200 was harmless.
 
 **Step 2 - Scope it (pivot on TIME, not IP).** Attackers rotate IPs, so searching the single `client_ip` usually shows one line. Instead, set the time range to a few minutes around the timestamp and search:
 ```
-source:[site]
+source:site-a.example
 ```
 Sort ascending and look for **sibling enumeration** in the same window - `/?author=1`, `/?author=2`, repeat hits to the users endpoint, or the same probe against your other site. One-off, or part of a sweep?
 
@@ -93,4 +93,6 @@ Sort ascending and look for **sibling enumeration** in the same window - `/?auth
 **Reading order never changes** - message -> status_code -> request_path -> … -> does it add up? The status code just tells you whether you're skimming or digging.
 
 ---
-*Sanitized threat-hunting lesson. Companion to "Reading a Log Entry as a Story" in this repo. Examples are from an authorized exercise on systems the author owns; all domains and IPs redacted.*
+*Sanitized threat-hunting lesson. Examples use documentation IP ranges and invented names; no real domains, IPs, or accounts appear.*
+
+*Companion to "Reading a Log Entry as a Story" in this repo.*

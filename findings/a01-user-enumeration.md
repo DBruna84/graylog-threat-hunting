@@ -3,13 +3,13 @@
 **Category:** OWASP A01 — Broken Access Control (information disclosure)
 **Severity:** Medium (elevated — the exposed account is an administrator)
 **Status:** Confirmed → remediation identified → pending re-test
-**Context:** Found during an authorized purple-team exercise on a site the author owns. All domains, IPs, and account names below are redacted or generic.
+**Context:** Found during an authorized purple-team exercise on a site the author owns. All domains, IPs, and account names below are documentation values (RFC 5737 ranges) or invented.
 
 ---
 
 ## Summary
 
-An anonymous (unauthenticated) request to the WordPress REST user-listing endpoint returned **HTTP 200** with a JSON array of user accounts — including an administrator's username. No login was required. This is **username enumeration**: it hands an attacker valid usernames, which are the first ingredient of a brute-force or credential-stuffing attack.
+An anonymous (unauthenticated) request to the WordPress REST user-listing endpoint returned **HTTP 200** with a JSON array of user accounts — including an administrator's username (`admin_user`). No login was required. This is **username enumeration**: it hands an attacker valid usernames, which are the first ingredient of a brute-force or credential-stuffing attack.
 
 ## How it was found (the loop)
 
@@ -21,15 +21,15 @@ An anonymous (unauthenticated) request to the WordPress REST user-listing endpoi
 ## The log signature (sanitized)
 
 ```
-message           GET /…/users -> 200
+message           GET /wp-json/wp/v2/users -> 200
 status_code       200
 request_path      /wp-json/wp/v2/users
 request_method    GET
 authenticated     false
 wp_user_id        0
 is_rest_request   true
-client_ip         [ REDACTED ]
-source            [ REDACTED ]
+client_ip         203.0.113.45
+source            site-a.example
 ```
 
 The tell: **`200` + `authenticated:false` + a sensitive data endpoint.** A 404 here would be harmless; a 200 means the server returned data to an anonymous caller.
@@ -50,7 +50,7 @@ Turn the first into an **aggregation / alert** (count by `client_ip` over a shor
 
 The endpoint is a public URL — no credentials or server access needed to verify:
 ```bash
-curl -s "https://[SITE]/wp-json/wp/v2/users" | head -c 400
+curl -s "https://site-a.example/wp-json/wp/v2/users" | head -c 400
 ```
 A JSON array containing `"name"` / `"slug"` fields confirms the exposure. An empty array (`[]`), `401`, or `rest_cannot_access` means it is locked down.
 
@@ -93,7 +93,7 @@ add_action('template_redirect', function () {
 
 Re-run the same probe. Success looks like **`200 → 401`** (or an empty array):
 ```bash
-curl -s "https://[SITE]/wp-json/wp/v2/users" | head -c 200
+curl -s "https://site-a.example/wp-json/wp/v2/users" | head -c 200
 ```
 The before/after — *exposed 200 → locked 401* — is the evidence the finding is remediated.
 

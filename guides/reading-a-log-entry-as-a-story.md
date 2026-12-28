@@ -12,26 +12,26 @@ A single HTTP log line is a tiny story: *somebody did something to our site, and
 
 **Left panel (routing metadata):**
 - **Timestamp:** 2026-12-27 17:34:24.528
-- **Received by:** WordPress GELF HTTP (all sites) on `[ host ] / server`
-- **Stored in index:** [ index ]
-- **Routed into streams:** [site] WordPress · Default Stream · WordPress HTTP Requests
+- **Received by:** WordPress GELF HTTP (all sites) on `graylog-01 / server`
+- **Stored in index:** graylog_0
+- **Routed into streams:** site-a WordPress · Default Stream · WordPress HTTP Requests
 
 **Fields (alphabetical, as Graylog displays them):**
 ```
 authenticated       false
-client_ip           [ REDACTED ]
+client_ip           198.51.100.34
 client_ip_source    CF_CONNECTING_IP
 duration_ms         819.4
-http_referer        http://[SITE]/phpmyadmin/
+http_referer        http://site-a.example/phpmyadmin/
 is_admin_request    false
 is_rest_request     false
 level               4
 log_type            http_request
 message             GET /phpmyadmin/ -> 404
-remote_addr         [ REDACTED ]
+remote_addr         198.51.100.34
 request_method      GET
 request_path        /phpmyadmin/
-source              [ REDACTED ]
+source              site-a.example
 source_system       wordpress_http_logger
 status_code         404
 timestamp           2026-12-27 17:34:24.528
@@ -65,7 +65,7 @@ Here it's `404` — nothing was there. Good outcome. We keep reading to understa
 
 **4th — `request_method`.** `GET` = reading/looking (low stakes). `POST` = submitting (login/form). `PUT`/`DELETE` = trying to change things (should never succeed on us). Here: `GET` — a look, not a change.
 
-**5th — `client_ip` + `client_ip_source`.** WHO/WHERE → `[ REDACTED ]`. `client_ip_source: CF_CONNECTING_IP` tells you **how we obtained that IP** — the logger read it from Cloudflare's `CF-Connecting-IP` header rather than the raw socket. `remote_addr` (further down) shows `[ REDACTED ]` too — here the two match.
+**5th — `client_ip` + `client_ip_source`.** WHO/WHERE → `198.51.100.34`. `client_ip_source: CF_CONNECTING_IP` tells you **how we obtained that IP** — the logger read it from Cloudflare's `CF-Connecting-IP` header rather than the raw socket. `remote_addr` (further down) shows `198.51.100.34` too — here the two match.
 
 **6th — `authenticated` + `wp_user_id`.** Were they one of us? `false` and `0` = an **anonymous outsider**, not a logged-in user. (A non-zero `wp_user_id` would mean a real account did this — a different, usually more serious, story.)
 
@@ -74,7 +74,7 @@ Here it's `404` — nothing was there. Good outcome. We keep reading to understa
 - A normal browser string (like this one) = *claims* to be a person.
 - Cross-check against behavior (step 8).
 
-**8th — `http_referer`.** Their claimed origin → `http://[SITE]/phpmyadmin/`. This points at the *same non-existent page being requested* — you cannot have clicked a link *from* a page that returns 404. That self-referential referer is a **scanner tell**: automated tools auto-fill it. So the "ordinary Chrome user" story doesn't hold up.
+**8th — `http_referer`.** Their claimed origin → `http://site-a.example/phpmyadmin/`. This points at the *same non-existent page being requested* — you cannot have clicked a link *from* a page that returns 404. That self-referential referer is a **scanner tell**: automated tools auto-fill it. So the "ordinary Chrome user" story doesn't hold up.
 
 **9th — `is_admin_request` + `is_rest_request`.** WHICH surface → both `false` = a plain public URL, not the dashboard (`wp-admin`) or the API (`wp-json`). (Either being `true` raises the stakes.)
 
@@ -82,7 +82,7 @@ Here it's `404` — nothing was there. Good outcome. We keep reading to understa
 
 **11th — `timestamp`.** WHEN → `2026-12-27 17:34:24.528`. Your anchor for correlation. **Graylog shows this in the timezone set in your Graylog profile — confirm whether your instance displays ET or UTC before matching a timestamp to a known test-run window, or you'll be hours off.**
 
-**12th — the housekeeping + routing.** `source: [REDACTED]` (which site), `source_system: wordpress_http_logger` (our on-site camera), `log_type: http_request`, `level: 4` (ordinary/informational), `remote_addr` (raw connection address). The left panel's **Routed into streams** ([site] WordPress, WordPress HTTP Requests) tells you which streams this landed in — useful when you're deciding where to hunt next.
+**12th — the housekeeping + routing.** `source: site-a.example` (which site), `source_system: wordpress_http_logger` (our on-site camera), `log_type: http_request`, `level: 4` (ordinary/informational), `remote_addr` (raw connection address). The left panel's **Routed into streams** (site-a WordPress, WordPress HTTP Requests) tells you which streams this landed in — useful when you're deciding where to hunt next.
 
 ---
 
@@ -116,4 +116,4 @@ The pieces **disagree** in a telling way: the user-agent says "human," the refer
 **Golden rule:** the browser headers (user_agent, http_referer) are what the visitor *chose to tell you*; the path, method, status, and timing are what *actually happened*. When they disagree, believe the behavior.
 
 ---
-*Sanitized threat-hunting lesson. Examples are from an authorized exercise on systems the author owns; all domains and IPs redacted.*
+*Sanitized threat-hunting lesson. Examples use documentation IP ranges and invented names; no real domains, IPs, or accounts appear.*
