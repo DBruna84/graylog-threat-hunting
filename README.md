@@ -8,6 +8,17 @@ A practical guide to hunting in WordPress logs with Graylog, written while learn
 
 ---
 
+## More in this repo
+
+**Guides — how to read logs like an analyst**
+- [Reading a log entry as a story](guides/reading-a-log-entry-as-a-story.md) — read a single entry in the order that tells the story; skim the 404s.
+- [Investigating a 200](guides/investigating-a-200.md) — the companion: what to do when a sensitive endpoint answers `200`. Stop and dig in.
+
+**Findings — confirmed issues, with detection + fix**
+- [A01: WordPress REST user enumeration](findings/a01-user-enumeration.md) — the log signature, the Graylog detection query, remediation, and the `200 → 401` re-test.
+
+---
+
 ## The setup
 
 Two WordPress sites send two kinds of logs to Graylog:
